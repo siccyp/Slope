@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slope Converter</title>
+<meta name="claude:search" content="A quick slope calculator that converts between percent grade, degrees and a 1:N ratio (vertical to horizontal), as used for road batters, drains and ramps. Type in any one box and the others update, with a live triangle drawing of the slope and preset common ratios. Slopes between 1:4 and 1:6 show green, others orange. Also known as a grade converter or batter slope calculator.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#16181b">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical site tool, plain and fast
+   IDEA: a slope gauge / batter profile you'd sketch on a plan
+   PICTURE: live triangle of the slope with V and H dimensions
+   COLOUR and TYPE: asphalt ink, white, hi-vis orange accent; Barlow Condensed figures
+   LAYOUT: three inputs, big ratio result, drawing, presets, quick table */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#16181b);--card:light-dark(#fff,#202328);--ink:light-dark(#15171a,#eef0f2);--mut:light-dark(#5d636b,#9aa2ab);--line:light-dark(#dcdad4,#33373d);--acc:#ff7a1a;--acc2:light-dark(#2b2f35,#c9ced4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,.big{font-family:"Barlow Condensed",Barlow,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 22px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
+.f{margin-bottom:16px}
+.in{display:flex;align-items:center;border:2px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.in:focus-within{border-color:var(--acc)}
+.in span{padding:0 14px;color:var(--mut);font-weight:600;white-space:nowrap}
+input{flex:1;font:600 20px Barlow,sans-serif;padding:10px 12px;border:0;background:transparent;color:var(--ink);min-height:48px;width:100%;outline:none}
+.res{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+.big{font-size:clamp(44px,9vw,64px);line-height:1;color:var(--ink)}
+.big b{color:var(--st)}
+:root{--ok:light-dark(#1e9e4a,#3ccf6e);--st:var(--acc)}
+.tag{display:inline-block;margin-top:10px;padding:4px 12px;border-radius:14px;font-weight:600;font-size:14px;color:#fff;background:var(--st)}
+td.ok{color:var(--ok);font-weight:600}td.no{color:var(--acc);font-weight:600}
+.alt{color:var(--mut);font-size:15px;margin-top:6px}
+.fig{position:relative;min-height:280px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+</style>
+<h1>Slope converter</h1>
+<p class="sub">Type in any box: percent, degrees or ratio (1&nbsp;vertical : N&nbsp;horizontal).</p>
+<div class="grid">
+ <div class="card">
+  <div class="f"><label for="pct">Slope %</label><div class="in"><input id="pct" inputmode="decimal" autocomplete="off"><span>%</span></div></div>
+  <div class="f"><label for="deg">Angle</label><div class="in"><input id="deg" inputmode="decimal" autocomplete="off"><span>°</span></div></div>
+  <div class="f"><label for="rat">Ratio</label><div class="in"><span>1 :</span><input id="rat" inputmode="decimal" autocomplete="off"></div></div>
+  <div class="res"><div class="big" id="out">1:<b>4</b></div><div class="alt" id="alt"></div><div class="tag" id="tag"></div></div>
+ </div>
+ <div class="card fig" aria-label="Slope drawing"><svg id="svg" role="img"></svg></div>
+</div>
+
+<style>
+h2{font-size:20px;margin:28px 0 10px}
+.pre{display:flex;flex-wrap:wrap;gap:8px}
+.pre button{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.pre button:hover,.pre button:focus-visible{border-color:var(--acc);outline:none}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:9px 14px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mut);font-weight:600;text-align:right}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{border-bottom:0}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--bg)}
+.note{color:var(--mut);font-size:13px;margin-top:14px}
+</style>
+<h2>Common slopes</h2>
+<div class="pre" id="pre"></div>
+<h2>Quick reference</h2>
+<div class="scroll"><table><thead><tr><th>Ratio (V:H)</th><th>H:V</th><th>%</th><th>Degrees</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p class="note">Ratio is 1 vertical to N horizontal, so 1:4 = 25% = 14.04°. H:V is the same slope written the other way (4:1). Green = within 1:4 to 1:6 (16.67%–25%), orange = outside. Tap a row or chip to load it.</p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const P=$('pct'),D=$('deg'),R=$('rat'),svg=$('svg');
+const r2=(x,d=2)=>{const v=Math.round(x*10**d)/10**d;return Number.isFinite(v)?String(v):'—'};
+const presets=[1,1.5,2,2.25,2.5,3,4,5,6,8,10,12,20];
+let g=0.25; // rise/run
+const inR=n=>n>=4-1e-9&&n<=6+1e-9;
+const num=s=>{s=String(s).trim().replace(',','.');if(s==='')return NaN;return Number(s)};
+function show(src){
+  const pct=g*100,deg=Math.atan(g)*180/Math.PI,n=g>0?1/g:Infinity;
+  if(src!=='p')P.value=r2(pct);
+  if(src!=='d')D.value=r2(deg);
+  if(src!=='r')R.value=g>0?r2(n):'∞';
+  $('out').innerHTML=g>0?'1:<b>'+r2(n)+'</b>':'Flat';
+  const ok=inR(n);
+  document.documentElement.style.setProperty('--st',ok?'var(--ok)':'var(--acc)');
+  $('tag').textContent=ok?'Within 1:4 – 1:6':'Outside 1:4 – 1:6';
+  $('alt').textContent=g>0?`${r2(n)}:1 (H:V) · ${r2(pct)}% · ${r2(deg)}°`:'0% · 0°';
+  draw();
+}
+function set(src,v){
+  if(!Number.isFinite(v)||v<0)return;
+  if(src==='p')g=v/100;
+  if(src==='d'){if(v>=90)return;g=Math.tan(v*Math.PI/180)}
+  if(src==='r'){if(v<=0)return;g=1/v}
+  show(src);
+}
+P.addEventListener('input',()=>set('p',num(P.value)));
+D.addEventListener('input',()=>set('d',num(D.value)));
+R.addEventListener('input',()=>{let s=R.value.replace(/^\s*1\s*:\s*/,'');set('r',num(s))});
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const pad=46,aw=W-pad*2,ah=H-pad*2;
+  let run=aw,rise=run*g;
+  if(rise>ah){rise=ah;run=g>0?rise/g:aw}
+  const x0=pad+(aw-run)/2,y0=pad+ah-(ah-rise)/2,x1=x0+run,y1=y0-rise;
+  const deg=Math.atan(g)*180/Math.PI,n=g>0?1/g:0;
+  const arcR=Math.min(40,run*.4);
+  const ax=x0+arcR*Math.cos(Math.atan(g)),ay=y0-arcR*Math.sin(Math.atan(g));
+  svg.innerHTML=`
+   <path d="M${x0},${y0} L${x1},${y0} L${x1},${y1} Z" fill="color-mix(in srgb,var(--st) 16%,transparent)"/>
+   <line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="var(--st)" stroke-width="4" stroke-linecap="round"/>
+   <line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y0}" stroke="var(--acc2)" stroke-width="2"/>
+   <line x1="${x1}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="var(--acc2)" stroke-width="2" stroke-dasharray="5 4"/>
+   ${g>0?`<path d="M${x0+arcR},${y0} A${arcR},${arcR} 0 0 0 ${ax},${ay}" fill="none" stroke="var(--mut)" stroke-width="1.5"/>`:''}
+   <text x="${(x0+x1)/2}" y="${y0+26}" text-anchor="middle" fill="var(--ink)" font-size="15" font-weight="600">H = ${g>0?r2(n):'∞'}</text>
+   ${g>0?`<text x="${x1+8}" y="${(y0+y1)/2+5}" fill="var(--ink)" font-size="15" font-weight="600">V = 1</text>`:''}
+   ${g>0?`<text x="${x0+arcR+8}" y="${y0-8}" fill="var(--mut)" font-size="14">${r2(deg,1)}°</text>`:''}`;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+$('pre').innerHTML=presets.map(n=>`<button type="button" data-n="${n}">1:${n}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(b){g=1/Number(b.dataset.n);show('')}});
+$('tb').innerHTML=presets.map(n=>`<tr data-n="${n}"><td class="${inR(n)?'ok':'no'}">1:${n}</td><td>${n}:1</td><td>${r2(100/n)}%</td><td>${r2(Math.atan(1/n)*180/Math.PI)}°</td></tr>`).join('');
+$('tb').addEventListener('click',e=>{const t=e.target.closest('tr');if(t){g=1/Number(t.dataset.n);show('');window.scrollTo({top:0,behavior:'smooth'})}});
+show('');
+}
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
